@@ -1,0 +1,38 @@
+# Action OPCIONAL (tarea individual 2.3 / entregable opcional 2.4).
+# Variante del Action principal que, ademas de escanear con Snyk, archiva
+# TODO el codigo en un ZIP SOLO si el codigo es seguro.
+#
+# Diferencias respecto a snyk.yml:
+#   - Se elimina "continue-on-error": si Snyk encuentra vulnerabilidades el
+#     paso falla, el job se detiene y el archivado NO llega a ejecutarse.
+#   - Se anade "--severity-threshold=high": solo se reportan (y bloquean) las
+#     vulnerabilidades graves, como sugiere el guion de la practica.
+#   - Al ejecutarse los pasos en orden y solo si el anterior tuvo exito, el
+#     ZIP se genera unicamente cuando el escaneo pasa, es decir, cuando el
+#     codigo es seguro.
+name: Scan and archive code with Snyk
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  security-and-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@master
+      - name: Run Snyk to check for vulnerabilities
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: test
+          args: --all-projects --severity-threshold=high
+      - name: Archive code into a ZIP (solo si el codigo es seguro)
+        uses: ksm2/archive-action@v1
+        with:
+          name: security-threats-secure
+          format: zip
+      - name: Upload the ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-threats-secure
+          path: security-threats-secure.zip
